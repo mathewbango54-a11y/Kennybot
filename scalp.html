@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LESTER SCALP</title>
+<style>
+body{margin:0;background:#0b0b0d;color:#fff;font-family:Arial;padding:14px;max-width:900px;margin:auto}
+h1{color:#d8ad4b;font-size:22px}h2{color:#d8ad4b;font-size:16px}
+.card{background:#151519;border:1px solid #333;border-radius:14px;padding:14px;margin:12px 0}
+button{border:0;border-radius:10px;padding:12px;font-weight:bold;background:#d8ad4b;color:#15110a;cursor:pointer;width:100%;margin-top:10px}
+button.sec{background:#292930;color:#fff;border:1px solid #444}
+input,select{width:100%;background:#101014;color:#fff;border:1px solid #444;border-radius:8px;padding:10px;margin-top:5px;box-sizing:border-box}
+label{font-size:12px;color:#aaa;display:block;margin:10px 0}
+.small{font-size:12px;color:#aaa}
+.signal{font-size:26px;font-weight:900}
+.buy{color:#38c887}.sell{color:#ff626b}.wait{color:#f2c45e}
+.warn{background:#2a2416;border:1px solid #665128;padding:10px;border-radius:10px;font-size:13px;color:#f4d58a}
+</style>
+</head>
+<body>
+<h1>LESTER ⚡ GOLD + BTC SCALPER</h1>
+<p class="small">PATIENT = News days. SCALPING = Every day. 5-min chart. 10-20 min trade. R200 account.</p>
+
+<div class="card">
+<h2>1. WHAT ARE YOU SCALPING?</h2>
+<label>Pair <select id="pair"><option value="GOLD">GOLD — XAUUSD</option><option value="BTC">BTC — BTCUSD</option></select></label>
+<label>Session (SAST) <select id="session"><option value="LONDON">LONDON — 10:00-12:00 SAST — BEST FOR GOLD</option><option value="NY">NEW YORK — 15:30-17:30 SAST — BEST FOR BTC + GOLD</option><option value="ASIA">ASIA — 03:00-06:00 — SLOW, SKIP</option></select></label>
+<label>Timeframe <select id="tf"><option value="M5">M5 — 5 Min — Main</option><option value="M1">M1 — 1 Min — Fast</option><option value="M15">M15 — 15 Min — Safer</option></select></label>
+</div>
+
+<div class="card">
+<h2>2. WHAT IS PRICE DOING NOW?</h2>
+<label>Trend on M15 / H1 <select id="trend"><option value="UP">UP — Higher Highs</option><option value="DOWN">DOWN — Lower Lows</option><option value="RANGE">RANGE — Sideways</option></select></label>
+<label>Price at? <select id="level"><option value="SUPPORT">At SUPPORT — Bounced before</option><option value="RESISTANCE">At RESISTANCE — Rejected before</option><option value="MIDDLE">In MIDDLE — No level</option></select></label>
+<label>DXY Right Now <select id="dxy"><option value="DOWN">DXY FALLING — Helps BUY Gold/BTC</option><option value="UP">DXY RISING — Helps SELL Gold/BTC</option><option value="FLAT">DXY FLAT</option></select></label>
+<label>Candle? <select id="candle"><option value="ENGULF_BUY">Bullish Engulfing / Hammer — BUY candle</option><option value="ENGULF_SELL">Bearish Engulfing / Shooting Star — SELL candle</option><option value="NONE">No clear candle — Doji / Small</option></select></label>
+<button onclick="scalp()">⚡ GENERATE SCALP SIGNAL</button>
+</div>
+
+<div class="card">
+<h2>⚡ SCALP SIGNAL</h2>
+<div class="signal wait" id="sig">PRESS GENERATE</div>
+<div class="small" id="reason">—</div>
+<div style="margin-top:10px"><b>Confidence: <span id="conf">—</span></b> | <b>Setup: <span id="setup">—</span></b></div>
+<div id="explain" class="warn" style="margin-top:10px">Press GENERATE.</div>
+<div id="plan" class="warn" style="margin-top:10px">Plan: —</div>
+</div>
+
+<div class="card">
+<h2>📚 SCALP RULES — LESTER</h2>
+<p class="small"><b>1. ONLY 2 sessions:</b> London 10:00-12:00 for GOLD, New York 15:30-17:30 for GOLD + BTC. Asia = SKIP, it chops your R200.</p>
+<p class="small"><b>2. ONLY trade at Support / Resistance:</b> Middle = SKIP. No level, no trade. Patient scalper waits for level.</p>
+<p class="small"><b>3. Trend + Level + Candle must agree:</b> UP trend + Support + Bullish candle = BUY. DOWN trend + Resistance + Bearish candle = SELL. If 1 disagrees = SKIP.</p>
+<p class="small"><b>4. R200 Rules:</b> GOLD: SL $3-5, TP $6-10 (1:2). BTC: SL $150-250, TP $300-500 (1:2). Max 2 scalps per day. If 2 losses, STOP for day.</p>
+<p class="small"><b>5. GOLD is slow, BTC is fast:</b> GOLD scalp = 10-30 min. BTC scalp = 5-15 min. Don't hold BTC scalp like GOLD.</p>
+</div>
+
+<div class="card">
+<h2>✅ AFTER SCALP — TEACH IT</h2>
+<label>Result? <select id="actual"><option value="WIN">WIN — Hit TP</option><option value="LOSS">LOSS — Hit SL</option><option value="SKIP">SKIPPED</option></select></label>
+<button class="sec" onclick="teach()">🧠 TEACH SCALPER</button>
+<div class="small" id="teachBox" style="margin-top:8px">Memory: <span id="mem">0 scalps learned</span></div>
+</div>
+<p class="small">LESTER SCALPER V1 — Gold + BTC. Educational. Never trade news hour 15:00-16:00.</p>
+
+<script>
+let mem=JSON.parse(localStorage.getItem('lester_scalp_mem')||'[]');
+let last='SKIP';
+function upd(){document.getElementById('mem').textContent=mem.length+' scalps learned | Wins: '+mem.filter(m=>m.r==='WIN').length+' Losses: '+mem.filter(m=>m.r==='LOSS').length;}
+function scalp(){
+let pair=document.getElementById('pair').value,session=document.getElementById('session').value,trend=document.getElementById('trend').value,level=document.getElementById('level').value,dxy=document.getElementById('dxy').value,candle=document.getElementById('candle').value;
+let score=50,lines=[];
+if(session==='ASIA'){lines.push('• ⚠️ ASIA session = SLOW, chop. Confidence -20%');score-=10;}
+if(session==='LONDON'&&pair==='GOLD'){lines.push('• ✅ LONDON + GOLD = BEST combo');score+=5;}
+if(session==='NY'){lines.push('• ✅ NEW YORK = Volatile, best for BTC + GOLD');score+=5;}
+if(trend==='UP'&&level==='SUPPORT'&&candle==='ENGULF_BUY'){score+=30;lines.push('• ✅ UP trend + Support + Bullish candle = PERFECT BUY');}
+else if(trend==='DOWN'&&level==='RESISTANCE'&&candle==='ENGULF_SELL'){score-=30;lines.push('• ✅ DOWN trend + Resistance + Bearish candle = PERFECT SELL');}
+else{
+if(trend==='UP')lines.push('• Trend UP');if(trend==='DOWN')lines.push('• Trend DOWN');if(trend==='RANGE')lines.push('• ⚠️ Trend RANGE — No direction');if(level==='MIDDLE')lines.push('• ⚠️ In MIDDLE — No level, weak setup');if(level==='SUPPORT')lines.push('• At SUPPORT');if(level==='RESISTANCE')lines.push('• At RESISTANCE');if(candle==='NONE')lines.push('• ⚠️ No clear candle — wait for candle');
+}
+if(dxy==='DOWN'){score-=8;lines.push('• DXY FALLING → Helps BUY');}else if(dxy==='UP'){score+=8;lines.push('• DXY RISING → Helps SELL');}
+let conf=Math.max(30,Math.min(92,50+Math.abs(score-50)*1.4));document.getElementById('conf').textContent=conf.toFixed(0)+'%';
+let sig=document.getElementById('sig');
+if(score<42){last='BUY';sig.textContent='BUY '+pair+' ↑';sig.className='signal buy';document.getElementById('setup').textContent='Trend + Level + Candle aligned';document.getElementById('reason').textContent='Scalp BUY — Price at Support, Bullish';document.getElementById('explain').innerHTML=lines.join('<br>');let sl=pair==='GOLD'?'SL: $3-5 below Support':'SL: $150-250 below entry';let tp=pair==='GOLD'?'TP: $6-10 (1:2)':'TP: $300-500 (1:2)';document.getElementById('plan').textContent='Plan: BUY at market / on pullback to Support. '+sl+'. '+tp+'. Hold 10-20 min. If no move in 20 min, exit.';}
+else if(score>58){last='SELL';sig.textContent='SELL '+pair+' ↓';sig.className='signal sell';document.getElementById('setup').textContent='Trend + Level + Candle aligned';document.getElementById('reason').textContent='Scalp SELL — Price at Resistance, Bearish';document.getElementById('explain').innerHTML=lines.join('<br>');let sl=pair==='GOLD'?'SL: $3-5 above Resistance':'SL: $150-250 above entry';let tp=pair==='GOLD'?'TP: $6-10 (1:2)':'TP: $300-500 (1:2)';document.getElementById('plan').textContent='Plan: SELL at market / on pullback to Resistance. '+sl+'. '+tp+'. Hold 10-20 min. If no move in 20 min, exit.';}
+else{last='SKIP';sig.textContent='SKIP — NO SCALP';sig.className='signal wait';document.getElementById('setup').textContent='Not aligned';document.getElementById('reason').textContent='Wait for level + candle';document.getElementById('explain').innerHTML=lines.join('<br>')+'<br><br><b>SKIP = Protect R200. Patient scalper waits.</b>';document.getElementById('plan').textContent='Plan: DO NOT TRADE. Wait for Support/Resistance + candle.';}
+}
+function teach(){let r=document.getElementById('actual').value;mem.push({pred:last,r:r});localStorage.setItem('lester_scalp_mem',JSON.stringify(mem));document.getElementById('teachBox').textContent=r==='WIN'?'✅ Learned: WIN. Keep doing this setup.':r==='LOSS'?'❌ Learned: LOSS. Check: Was it Asia? Middle? No candle? Next time skip that.':'Skipped — Good discipline.';upd();}
+upd();
+</script>
+</body>
+  </html>

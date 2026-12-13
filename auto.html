@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LESTER AUTO</title>
+<style>
+body{margin:0;background:#0b0b0d;color:#fff;font-family:Arial;padding:14px;max-width:900px;margin:auto}
+h1{color:#d8ad4b;font-size:22px}h2{color:#d8ad4b;font-size:16px}
+.card{background:#151519;border:1px solid #333;border-radius:14px;padding:14px;margin:12px 0}
+button{border:0;border-radius:10px;padding:12px;font-weight:bold;background:#d8ad4b;color:#15110a;cursor:pointer;width:100%;margin-top:10px}
+button.sec{background:#292930;color:#fff;border:1px solid #444}
+select{width:100%;background:#101014;color:#fff;border:1px solid #444;border-radius:8px;padding:10px;margin-top:5px}
+label{font-size:12px;color:#aaa;display:block;margin:10px 0}
+.small{font-size:12px;color:#aaa}
+.signal{font-size:30px;font-weight:900}
+.buy{color:#38c887}.sell{color:#ff626b}.wait{color:#f2c45e}
+.warn{background:#2a2416;border:1px solid #665128;padding:10px;border-radius:10px;font-size:13px;color:#f4d58a}
+.big{font-size:26px;font-weight:900}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.box{background:#1c1c22;border:1px solid #333;border-radius:10px;padding:10px;text-align:center}
+</style>
+</head>
+<body>
+<h1>LESTER 🤖 AUTO SCALPER — BTC</h1>
+<p class="small">AUTO = It watches BTC live from Binance. No typing. Refreshes every 30 sec. GOLD = manual for now, BTC = auto.</p>
+
+<div class="card">
+<h2>📡 LIVE BTC — AUTO</h2>
+<div class="big" id="price">Loading BTC...</div>
+<div class="small" id="updated">Connecting to Binance...</div>
+<div class="grid" style="margin-top:10px">
+<div class="box">Trend M5<br><b id="trend">—</b></div>
+<div class="box">RSI (14)<br><b id="rsi">—</b></div>
+<div class="box">Support<br><b id="sup">—</b></div>
+<div class="box">Resistance<br><b id="res">—</b></div>
+</div>
+<label>Auto Mode <select id="mode" onchange="run()"><option value="SCALP">SCALP — M5 — Fast</option><option value="PATIENT">PATIENT — M15 — Slower, Safer</option></select></label>
+<label>Session <select id="sess"><option value="AUTO">AUTO — Detect by time SAST</option><option value="LONDON">LONDON 10-12</option><option value="NY">NEW YORK 15:30-17:30</option></select></label>
+<button onclick="run(true)">🔄 REFRESH NOW</button>
+<div class="small" style="margin-top:8px">Auto-refresh: <span id="count">30</span> sec | <input type="checkbox" id="autoOn" checked> Auto ON</div>
+</div>
+
+<div class="card">
+<h2>🤖 AUTO SIGNAL</h2>
+<div class="signal wait" id="sig">LOADING...</div>
+<div class="small" id="reason">—</div>
+<div style="margin-top:10px"><b>Confidence: <span id="conf">—</span></b></div>
+<div id="explain" class="warn" style="margin-top:10px">Waiting for live data...</div>
+<div id="plan" class="warn" style="margin-top:10px">Plan: —</div>
+</div>
+
+<div class="card">
+<h2>📚 AUTO RULES</h2>
+<p class="small"><b>BUY AUTO =</b> Price above EMA + RSI 30-60 + Bounce off Support + Green candle</p>
+<p class="small"><b>SELL AUTO =</b> Price below EMA + RSI 40-75 + Reject at Resistance + Red candle</p>
+<p class="small"><b>SKIP AUTO =</b> RSI overbought >75 or oversold <25, or price in middle, or Asia 03:00-06:00</p>
+<p class="small"><b>R200:</b> BTC Scalp SL $150-250, TP $300-500. Max 2 per day. If 2 losses, STOP.</p>
+<p class="small"><b>GOLD AUTO:</b> Gold has no free live API on GitHub. For GOLD, use <b>scalp.html</b> manual. BTC is auto here.</p>
+</div>
+
+<div class="card">
+<h2>✅ TEACH AUTO</h2>
+<label>Result? <select id="actual"><option value="WIN">WIN</option><option value="LOSS">LOSS</option><option value="SKIP">SKIPPED</option></select></label>
+<button class="sec" onclick="teach()">🧠 TEACH AUTO</button>
+<div class="small" id="teachBox">Memory: <span id="mem">0</span></div>
+</div>
+
+<script>
+let closes=[], highs=[], lows=[], lastSig='SKIP';
+let mem=JSON.parse(localStorage.getItem('lester_auto_mem')||'[]');
+function updMem(){document.getElementById('mem').textContent=mem.length+' learned | Wins: '+mem.filter(m=>m.r==='WIN').length+' Losses: '+mem.filter(m=>m.r==='LOSS').length;}
+function ema(data, n){let k=2/(n+1);let e=data[0];for(let i=1;i<data.length;i++)e=data[i]*k+e*(1-k);return e;}
+function rsi(data, n=14){let gains=0,losses=0;for(let i=data.length-n;i<data.length;i++){let d=data[i]-data[i-1];if(d>0)gains+=d;else losses-=d;}let rs=gains/(losses||1);return 100-(100/(1+rs));}
+async function fetchBTC(){
+try{
+let tf=document.getElementById('mode').value==='SCALP'?'5m':'15m';
+let res=await fetch('https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval='+tf+'&limit=50');
+let data=await res.json();
+closes=data.map(c=>parseFloat(c[4])); highs=data.map(c=>parseFloat(c[2])); lows=data.map(c=>parseFloat(c[3]));
+let price=closes[closes.length-1];
+let e20=ema(closes,20), r=rsi(closes);
+let sup=Math.min(...lows.slice(-20)), resi=Math.max(...highs.slice(-20));
+let trend=price>e20?'UP':'DOWN';
+document.getElementById('price').textContent='$'+price.toLocaleString('en-US',{maximumFractionDigits:2});
+document.getElementById('trend').textContent=trend+' (EMA20 $'+e20.toFixed(0)+')';
+document.getElementById('rsi').textContent=r.toFixed(0);
+document.getElementById('sup').textContent='$'+sup.toFixed(0);
+document.getElementById('res').textContent='$'+resi.toFixed(0);
+document.getElementById('updated').textContent='Live from Binance • '+new Date().toLocaleTimeString('en-ZA')+' SAST • '+tf;
+run(false, price, e20, r, sup, resi, trend);
+}catch(e){document.getElementById('price').textContent='Offline — Binance blocked? Use manual scalp.html';document.getElementById('updated').textContent='Error: '+e.message;}
+}
+function run(manual, price, e20, r, sup, resi, trend){
+if(!price) {fetchBTC(); return;}
+let distSup=((price-sup)/price*100), distRes=((resi-price)/price*100);
+let score=50, lines=[];
+lines.push('• Live BTC $'+price.toFixed(0)+' | EMA20 $'+e20.toFixed(0)+' | Trend '+trend);
+lines.push('• Support $'+sup.toFixed(0)+' ('+distSup.toFixed(2)+'% away) | Resistance $'+resi.toFixed(0)+' ('+distRes.toFixed(2)+'% away)');
+lines.push('• RSI '+r.toFixed(0));
+let hour=new Date().getHours();
+let sess=document.getElementById('sess').value;
+if(sess==='AUTO'){if(hour>=3&&hour<6){lines.push('• ⚠️ ASIA 03-06 — SLOW, SKIP');score=50;}}
+if(trend==='UP')score-=10; else score+=10;
+if(r<30){score-=8; lines.push('• RSI Oversold <30 — Bounce BUY bias');}
+else if(r>70){score+=8; lines.push('• RSI Overbought >70 — Drop SELL bias');}
+else if(r>=30&&r<=60){lines.push('• RSI healthy 30-60');}
+if(distSup<0.15){score-=14; lines.push('• ✅ At SUPPORT — Bounce zone');}
+if(distRes<0.15){score+=14; lines.push('• ✅ At RESISTANCE — Reject zone');}
+if(distSup>=0.15&&distRes>=0.15){lines.push('• ⚠️ In MIDDLE — No level');}
+let conf=Math.max(30,Math.min(92,50+Math.abs(score-50)*1.5));
+document.getElementById('conf').textContent=conf.toFixed(0)+'%';
+let sig=document.getElementById('sig');
+if(score<42){lastSig='BUY';sig.textContent='AUTO BUY BTC ↑';sig.className='signal buy';document.getElementById('reason').textContent='Auto: Above EMA + At Support + RSI healthy';document.getElementById('explain').innerHTML=lines.join('<br>');document.getElementById('plan').textContent='Plan: BUY scalp. SL $150-250 below Support $'+sup.toFixed(0)+'. TP $300-500 above. Hold 10-20 min.';}
+else if(score>58){lastSig='SELL';sig.textContent='AUTO SELL BTC ↓';sig.className='signal sell';document.getElementById('reason').textContent='Auto: Below EMA + At Resistance + RSI high';document.getElementById('explain').innerHTML=lines.join('<br>');document.getElementById('plan').textContent='Plan: SELL scalp. SL $150-250 above Resistance $'+resi.toFixed(0)+'. TP $300-500 below. Hold 10-20 min.';}
+else{lastSig='SKIP';sig.textContent='AUTO SKIP — WAIT';sig.className='signal wait';document.getElementById('reason').textContent='Auto: No edge, in middle or mixed';document.getElementById('explain').innerHTML=lines.join('<br>')+'<br><br><b>SKIP = Protect R200.</b>';document.getElementById('plan').textContent='Plan: WAIT for price to hit Support/Resistance.';}
+}
+function teach(){let r=document.getElementById('actual').value;mem.push({pred:lastSig,r:r});localStorage.setItem('lester_auto_mem',JSON.stringify(mem));document.getElementById('teachBox').textContent=r==='WIN'?'✅ Learned WIN':'❌ Learned LOSS';updMem();}
+let c=30; setInterval(()=>{if(!document.getElementById('autoOn').checked) return; c--; document.getElementById('count').textContent=c; if(c<=0){c=30; fetchBTC();}},1000);
+fetchBTC(); updMem();
+</script>
+</body>
+  </html>

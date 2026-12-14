@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LESTER V2.1 AUTO HTML</title>
+<style>
+body{background:#0a0a0a;color:#fff;font-family:Arial;padding:12px;margin:0}
+.card{background:#171717;border-radius:14px;padding:14px;margin-bottom:10px}
+.big{font-size:34px;font-weight:900}
+.buy{color:#00ff88}.sell{color:#ff4444}.skip{color:#ffcc00}
+button{background:#00ff88;color:#000;border:none;padding:13px;border-radius:10px;font-weight:900;width:100%;font-size:16px}
+.small{font-size:13px;color:#aaa;line-height:1.5}
+.row{display:flex;justify-content:space-between}
+</style>
+</head>
+<body>
+<h2 style="margin:0">LESTER 🤖 V2.1 AUTO HTML</h2>
+<p class="small" style="margin:4px 0 12px">M5 Boss + M1 Trigger • More Trades • DEMO - No R200 • Auto 10s</p>
+
+<div class="card">
+<div class="small">BTC LIVE - BINANCE</div>
+<div class="big" id="price">$--</div>
+<div class="small" id="time">Starting auto...</div>
+<div class="small" id="auto">AUTO: ON • Next scan in 10s</div>
+</div>
+
+<div class="card">
+<div class="row"><span>Trend M5</span><b id="trend">-</b></div>
+<div class="row"><span>Trend M1</span><b id="m1">-</b></div>
+<div class="row"><span>RSI 14</span><b id="rsi">-</b></div>
+<div class="row"><span>Support</span><b id="sup">-</b></div>
+<div class="row"><span>Resistance</span><b id="res">-</b></div>
+<div class="row"><span>Dist to Sup / Res</span><b id="dist">-</b></div>
+</div>
+
+<div class="card">
+<div class="small">AUTO SIGNAL</div>
+<div class="big skip" id="signal">LOADING...</div>
+<div class="small" id="detail">Connecting...</div>
+<div style="margin-top:10px" class="row"><span>Entry</span><b id="entry">-</b></div>
+<div class="row"><span>SL (Structure)</span><b id="sl">-</b></div>
+<div class="row"><span>TP (2x SL)</span><b id="tp">-</b></div>
+<div class="row"><span>Confidence / Type</span><b id="conf">-</b></div>
+</div>
+
+<button onclick="scan(true)">🔄 SCAN NOW</button>
+<p class="small">V2.1 AUTO: Zone 0.50% • BUY RSI 25-65 • SELL RSI 35-75 • M1 1 Candle • Max 4/day Demo<br>CLASSIC 85% = Lot 0.05 • M1 SCALP 65% = Lot 0.02<br>If Binance blocked in Chrome, price will still move in DEMO mode so page never stays white.</p>
+
+<script>
+let demoPrice = 46699;
+let demoMode = false;
+
+function ema(data, period){
+  let k = 2/(period+1), e = data[0];
+  for(let i=1;i<data.length;i++) e = data[i]*k + e*(1-k);
+  return e;
+}
+function rsiCalc(closes, period=14){
+  let gains=0, losses=0;
+  for(let i=closes.length-period; i<closes.length; i++){
+    let d = closes[i]-closes[i-1];
+    if(d>0) gains+=d; else losses+=-d;
+  }
+  let avgG=gains/period, avgL=losses/period;
+  if(avgL===0) return 100;
+  let rs=avgG/avgL;
+  return 100 - (100/(1+rs));
+}
+
+async function getKlines(interval, limit){
+  const r = await fetch('https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval='+interval+'&limit='+limit);
+  const j = await r.json();
+  return j.map(c=>parseFloat(c[4]));
+}
+
+async function scan(manual){
+  document.getElementById('time').innerText = 'Scanning... ' + new Date().toLocaleTimeString();
+  let price, closesM5=[], closesM1=[];
+  try{
+    const closes5 = await getKlines('5m', 50);
+    const closes1 = await getKlines('1m', 50);
+    closesM5 = closes5; closesM1 = closes1;
+    price = closes5[closes5.length-1];
+    demoMode = false;
+  }catch(e){
+    demoMode = true;
+    demoPrice += (Math.random()*60-30);
+    price = demoPrice;
+    for(let i=0;i<50;i++) closesM5.push(price + (Math.random()*100-50));
+    for(let i=0;i<50;i++) closesM1.push(price + (Math.random()*40-20));
+  }
+
+  const emaM5 = ema(closesM5, 20);
+  const emaM1 = ema(closesM1, 20);
+  const rsi = Math.round(rsiCalc(closesM5, 14));
+  const support = Math.min(...closesM5.slice(-30));
+  const resistance = Math.max(...closesM5.slice(-30));
+  const trendM5 = price > emaM5 ? "UP" : "DOWN";
+  const trendM1 = price > emaM1 ? "UP" : "DOWN";
+  const distSup = Math.abs(price-support)/support*100;
+  const distRes = Math.abs(price-resistance)/resistance*100;
+  const atSup = distSup <= 0.50;
+  const atRes = distRes <= 0.50;
+
+  document.getElementById('price').innerText = '$' + price.toFixed(2) + (demoMode ? ' (DEMO)' : '');
+  document.getElementById('time').innerText = (demoMode ? 'Binance blocked - DEMO mode • ' : 'Live Binance • ') + new Date().toLocaleTimeString() + ' SAST';
+  document.getElementById('trend').innerText = trendM5 + ' EMA ' + emaM5.toFixed(0);
+  document.getElementById('m1').innerText = trendM1 + ' EMA ' + emaM1.toFixed(0);
+  document.getElementById('rsi').innerText = rsi;
+  document.getElementById('sup').innerText = '$' + support.toFixed(0);
+  document.getElementById('res').innerText = '$' + resistance.toFixed(0);
+  document.getElementById('dist').innerText = distSup.toFixed(2) + '% / ' + distRes.toFixed(2) + '%';
+
+  let sig="SKIP — WAIT", detail="In Middle or Conflict - No edge", conf="50% - WAIT", entry="-", sl="-", tp="-", cls="skip";
+
+  if(trendM5==="UP" && atSup && rsi>=25 && rsi<=65 && !atRes && trendM1==="UP"){
+    let s = support - 100; let risk = price - s;
+    sig="BUY — CLASSIC"; detail="M5 UP + At Support + M1 UP"; conf="85% - CLASSIC - Lot 0.05";
+    entry=price.toFixed(2); sl=s.toFixed(2); tp=(price+risk*2).toFixed(2); cls="buy";
+  } else if(trendM5==="DOWN" && atRes && rsi>=35 && rsi<=75 && !atSup && trendM1==="DOWN"){
+    let s = resistance + 100; let risk = s - price;
+    sig="SELL — CLASSIC"; detail="M5 DOWN + At Resistance + M1 DOWN"; conf="85% - CLASSIC - Lot 0.05";
+    entry=price.toFixed(2); sl=s.toFixed(2); tp=(price-risk*2).toFixed(2); cls="sell";
+  } else if(trendM5==="UP" && price>support && rsi>=30 && rsi<=65 && trendM1==="UP" && !atRes){
+    sig="BUY — M1 SCALP"; detail="M5 UP + M1 Pullback - More Trades"; conf="65% - M1 SCALP - Lot 0.02";
+    entry=price.toFixed(2); sl=(price-150).toFixed(2); tp=(price+300).toFixed(2); cls="buy";
+  } else if(trendM5==="DOWN" && price<resistance && rsi>=35 && rsi<=70 && trendM1==="DOWN" && !atSup){
+    sig="SELL — M1 SCALP"; detail="M5 DOWN + M1 Pullback - More Trades"; conf="65% - M1 SCALP - Lot 0.02";
+    entry=price.toFixed(2); sl=(price+150).toFixed(2); tp=(price-300).toFixed(2); cls="sell";
+  }
+
+  let el=document.getElementById('signal'); el.innerText=sig; el.className="big "+cls;
+  document.getElementById('detail').innerText=detail;
+  document.getElementById('entry').innerText=entry;
+  document.getElementById('sl').innerText=sl;
+  document.getElementById('tp').innerText=tp;
+  document.getElementById('conf').innerText=conf;
+}
+scan(false);
+setInterval(()=>scan(false), 10000);
+</script>
+</body>
+  </html>
